@@ -2,3 +2,6 @@ Multimètre Pro by C. Guilhem — historique des versions
 
 v1.0 — 14/12/2026
 Première version : présentation complète de la pince FS9030B (molette, boutons, bornes, écran), 11 mesures guidées pas à pas avec interprétation automatique (52 situations), 22 procédures de dépannage reliées aux mesures, carnet de mesures (export CSV, sauvegarde JSON), outils de calcul (loi d'Ohm, coût de consommation, résistance attendue, code couleurs), règles de sécurité, astuces, prénom personnalisé, mode jour/nuit, fonctionnement hors ligne, notice PDF intégrée.
+
+v1.1 — 14/12/2026
+Grosse extension : nouvelle mesure « fil pilote » des radiateurs électriques ; 29 nouvelles situations de mesure (batteries de vélo 36/48 V, lithium 12 V, panneau solaire, thermocouple de chaudière, recherche de fuite de batterie par les fusibles en mV, driver LED, sonnette, arrosage 24 V, contacteur heures creuses, continuité de terre, sondes PT1000/PT500, électrovannes, pompe de vidange, relais, transformateurs, injecteurs, bobine d'allumage, sonde moteur, thermostat d'ambiance, filaments et starters, fins de course de volet, câbles réseau et antenne) ; 21 nouveaux dépannages ; rubrique « Ce que ta pince ne sait pas faire » ; nouvelles astuces (86 au total).

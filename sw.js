@@ -1,5 +1,5 @@
 /* Service worker : fonctionnement hors ligne, mise à jour au réseau quand c'est possible */
-const CACHE = "multimetre-pro-v1.0";
+const CACHE = "multimetre-pro-v1.1";
 const FICHIERS = ["./", "index.html", "style.css", "app.js", "data.json", "manifest.json", "icon.svg", "icon-192.png", "icon-512.png", "notice-multimetre-pro.pdf"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FICHIERS)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())); });

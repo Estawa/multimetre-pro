@@ -44,6 +44,7 @@ const UNITES = {
 function fmtU(v, unite) {
   if (unite === "Ω") { if (Math.abs(v) >= 1e6) return nf(v / 1e6) + " MΩ"; if (Math.abs(v) >= 1e3) return nf(v / 1e3) + " kΩ"; }
   if (unite === "A" && Math.abs(v) < 1 && v !== 0) return nf(v * 1000) + " mA";
+  if (unite === "V" && Math.abs(v) < 1 && v !== 0) return nf(v * 1000) + " mV";
   return nf(v) + " " + unite;
 }
 
@@ -294,7 +295,8 @@ function vuePince(v) {
     ${bloc("🎛️ La molette, position par position", A.molette, "pos")}
     ${bloc("🔘 Les boutons", A.boutons, "nom")}
     ${bloc("🔌 Les bornes et la mâchoire", A.bornes, "nom")}
-    ${bloc("🖥️ Ce que veut dire l'écran", A.ecran, "nom")}`;
+    ${bloc("🖥️ Ce que veut dire l'écran", A.ecran, "nom")}
+    ${A.limites ? bloc("🚫 Ce que ta pince ne sait pas faire", A.limites, "nom") : ""}`;
   $("#secu", v).onclick = afficherSecurite;
 }
 function afficherSecurite() {
@@ -495,7 +497,7 @@ function afficherReglages() {
   };
 }
 function afficherVersions() {
-  modale(`<h2 style="margin-top:0">📜 Historique des versions</h2>` + D.changelog.map(c => `<div class="carte"><b>v${esc(c.version)} — ${esc(c.date)}</b><p style="margin-bottom:0">${esc(c.texte)}</p></div>`).join(""));
+  modale(`<h2 style="margin-top:0">📜 Historique des versions</h2>` + D.changelog.slice().reverse().map(c => `<div class="carte"><b>v${esc(c.version)} — ${esc(c.date)}</b><p style="margin-bottom:0">${esc(c.texte)}</p></div>`).join(""));
 }
 function appliquerTheme() {
   const nuit = store.get("nuit", window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);

@@ -679,3 +679,336 @@ OUTILS_INFO = {
 CHANGELOG = [
  {"version": "1.0", "date": DATE, "texte": "Première version : présentation complète de la pince FS9030B (molette, boutons, bornes, écran), 11 mesures guidées pas à pas avec interprétation automatique du résultat (52 situations), 22 procédures de dépannage reliées aux mesures, carnet de mesures avec export, outils de calcul (loi d'Ohm, coût de consommation, résistance attendue, code couleurs des résistances), règles de sécurité, plus de 35 astuces, prénom personnalisé, mode jour/nuit, fonctionnement hors ligne."},
 ]
+
+
+# ===========================================================================
+# VERSION 1.1 — ajouts
+# ===========================================================================
+VERSION = "1.1"
+DATE = "14/12/2026"
+
+def _m(mid):
+    return next(m for m in MESURES if m["id"] == mid)
+
+APPAREIL["limites"] = [
+    {"nom": "Pas de courant continu à la pince", "texte": "La mâchoire ne mesure que le courant ALTERNATIF (~). Impossible donc de mesurer directement le courant d'une batterie de voiture, d'un panneau solaire ou d'une batterie de vélo. Astuce de contournement : mesurer en mV la petite chute de tension aux bornes d'un fusible (dépannage « Batterie de voiture qui se vide »)."},
+    {"nom": "Pas de vrai test d'isolement", "texte": "Un vrai contrôle d'isolement se fait à 500 V avec un mégohmmètre. Ta pince mesure en Ω avec une petite tension : elle repère les gros défauts (appareil franchement en fuite), pas les isolements fatigués."},
+    {"nom": "Pas de mesure de la prise de terre", "texte": "La valeur de la terre de la maison (en Ω, à comparer aux 100 Ω maximum conseillés) se mesure avec un appareil spécial (telluromètre ou contrôleur d'installation). Ta pince vérifie seulement qu'une terre est présente (phase–terre ≈ 230 V) et la continuité de terre d'un appareil."},
+    {"nom": "Pas de test des différentiels", "texte": "Le bon déclenchement d'un différentiel 30 mA (temps et courant de coupure) se contrôle avec un testeur dédié. Toi, tu peux appuyer sur son bouton TEST chaque mois."},
+    {"nom": "Précision faible en milliampères", "texte": "La pince est conçue pour des ampères. Sous 0,1 A, prends les valeurs comme des indications (astuce des 10 tours de fil dans la mâchoire pour gagner en précision)."},
+    {"nom": "Ne pas utiliser sur", "texte": "Le compteur et l'arrivée EDF, les lignes extérieures, l'intérieur d'un four à micro-ondes (haute tension mortelle même débranché), les circuits haute tension des voitures hybrides et électriques (câbles orange)."},
+]
+
+ASTUCES.extend([
+ ("Électricité de la maison", "Fil pilote : c'est le fil noir (ou gris) des radiateurs électriques. Il reçoit les ordres du programmateur (confort, éco, hors-gel, arrêt). Il est sous tension : on le mesure, on ne le touche pas."),
+ ("Électricité de la maison", "Va-et-vient : les deux fils qui relient les deux interrupteurs s'appellent les navettes. Une lampe qui ne marche que dans certaines positions = une navette coupée ou mal serrée."),
+ ("Électricité de la maison", "Le contacteur heures creuses (au tableau) a souvent un petit sélecteur 0 / AUTO / 1. En position 1, le chauffe-eau chauffe tout de suite : pratique pour tester, mais remets AUTO après."),
+ ("Électricité de la maison", "Un appareil à carcasse métallique (classe I, fiche avec terre) doit avoir moins de 1 Ω entre sa carcasse et la broche de terre de sa fiche. Sinon, il n'est plus protégé."),
+ ("Électroménager", "Lave-linge qui ne vidange pas : avant de mesurer la pompe, nettoie le filtre (trappe en bas à l'avant). Une pièce ou un élastique y bloque souvent la turbine."),
+ ("Électroménager", "Les sondes de four PT1000 font environ 1 100 Ω à température ambiante et montent quand elles chauffent. Une sonde à 0 ou OL fait afficher une erreur au four."),
+ ("Piles et batteries", "Batterie de vélo électrique : sa tension pleine est plus haute que sa tension nominale. 36 V pleine = 42 V ; 48 V pleine = 54,6 V."),
+ ("Piles et batteries", "Batterie lithium 12 V (LiFePO4) de camping : sa tension bouge très peu entre 90 % et 20 % (13,0 à 13,3 V). Elle ne chute qu'à la toute fin."),
+ ("Voiture", "Recherche de consommation parasite : en mV, la petite chute de tension aux bornes d'un fusible trahit le circuit qui consomme, sans rien débrancher."),
+ ("Voiture", "Ne mesure jamais les câbles ORANGE d'une voiture hybride ou électrique : c'est de la haute tension (200 à 800 V continu)."),
+ ("Méthode de dépannage", "Un relais ou un contacteur qui « claque » mais n'alimente rien : la bobine est bonne, ce sont les contacts qui sont usés."),
+ ("Chauffage", "Chaudière gaz à veilleuse qui s'éteint quand on lâche le bouton : c'est presque toujours le thermocouple, une pièce à quelques euros. Pour tout le reste du circuit gaz, appelle un chauffagiste."),
+])
+
+# --------------------------------------------------------------- nouvelles situations
+_m("vdc")["contextes"].extend([
+ {"id": "velo36", "nom": "Batterie de vélo / trottinette 36 V", "interp": "plages", "plages": [
+   P(43, 99, "ko", "Trop haut : chargeur défaillant, débranche-le."), P(40, 43, "ok", "Batterie pleine (42 V maximum)."),
+   P(36, 40, "ok", "Batterie à moitié ou plus."), P(33, 36, "attention", "Batterie faible : recharge-la."),
+   P(30, 33, "attention", "Batterie presque vide : recharge-la tout de suite."),
+   P(-99, 30, "ko", "Décharge profonde : le système de protection (BMS) a peut-être coupé. Essaie le chargeur d'origine ; si elle ne remonte pas, un élément est mort.")]},
+ {"id": "velo48", "nom": "Batterie de vélo / trottinette 48 V", "interp": "plages", "plages": [
+   P(55.5, 99, "ko", "Trop haut : chargeur défaillant."), P(52, 55.5, "ok", "Batterie pleine (54,6 V maximum)."),
+   P(47, 52, "ok", "Batterie à moitié ou plus."), P(43, 47, "attention", "Batterie faible."),
+   P(39, 43, "attention", "Batterie presque vide : recharge-la."), P(-99, 39, "ko", "Décharge profonde ou BMS en protection.")]},
+ {"id": "lifepo4", "nom": "Batterie lithium 12 V LiFePO4 (camping, au repos)", "interp": "plages", "plages": [
+   P(14.7, 99, "ko", "Surcharge : vérifie le chargeur ou le régulateur solaire (réglage « lithium »)."),
+   P(13.4, 14.7, "ok", "Batterie pleine (ou en charge)."), P(13.1, 13.4, "ok", "Batterie entre 50 et 90 %."),
+   P(12.9, 13.1, "attention", "Batterie entre 20 et 50 %."), P(12.0, 12.9, "attention", "Batterie presque vide : recharge-la."),
+   P(-99, 12.0, "ko", "Batterie vide ou BMS en protection.")]},
+ {"id": "solaire", "nom": "Panneau solaire, tension à vide (plein soleil)", "interp": "nominal", "calcul": "identite",
+  "nominal_label": "Tension à vide Voc écrite sur l'étiquette (V)",
+  "plages": [P(-999, 50, "ko", "Très bas : panneau à l'ombre, câble coupé, connecteur oxydé ou cellule abîmée."),
+             P(50, 80, "attention", "Un peu bas : nuages, panneau sale, mal orienté ou chaud (la tension baisse quand il chauffe)."),
+             P(80, 110, "ok", "Le panneau produit normalement."), P(110, 9999, "attention", "Plus haut que l'étiquette : vérifie la valeur saisie (ou panneaux en série).")],
+  "astuce": "Débranche le panneau du régulateur, puis mesure entre ses deux connecteurs (MC4) en plein soleil."},
+ {"id": "thermocouple", "nom": "Thermocouple de chaudière gaz (en mV, flamme allumée)", "interp": "plages", "plages": [
+   P(0.020, 99, "ok", "Thermocouple bon (plus de 20 mV)."),
+   P(0.010, 0.020, "attention", "Thermocouple faible : vérifie que la flamme de la veilleuse l'enveloppe bien (veilleuse encrassée ?), sinon il est à changer."),
+   P(-99, 0.010, "ko", "Thermocouple mort : la vanne gaz se referme dès que tu lâches le bouton. Pièce à remplacer (universelle, quelques euros).")],
+  "astuce": "Choisis « mV » dans l'unité. Thermocouple dévissé de la vanne, pointe rouge sur le bout central, noire sur le corps, veilleuse allumée (bouton maintenu). Si tu sens le gaz : arrête tout, aère, appelle un professionnel."},
+ {"id": "fusible_mv", "nom": "Chute de tension sur un fusible (recherche de fuite, en mV)", "interp": "plages", "plages": [
+   P(-99, 0.0002, "ok", "Aucun courant notable dans ce circuit : ce n'est pas lui qui vide la batterie."),
+   P(0.0002, 0.002, "attention", "Un petit courant passe dans ce circuit : c'est un suspect (module qui ne s'endort pas, accessoire)."),
+   P(0.002, 99, "ko", "Courant notable dans ce circuit : c'est très probablement lui qui vide la batterie.")],
+  "astuce": "Unité « mV ». Voiture fermée et endormie (attends 20 à 30 min), pose les pointes sur les deux petites lamelles métalliques visibles sur le dessus de chaque fusible, sans le retirer. Plus la valeur est grande, plus le circuit consomme."},
+ {"id": "driver_led", "nom": "Sortie d'un driver ou transformateur LED (12 V / 24 V)", "interp": "nominal", "calcul": "identite",
+  "nominal_label": "Tension de sortie écrite sur le driver (V)",
+  "plages": [P(-999, 85, "ko", "Sortie trop basse ou nulle : driver défaillant (ou en protection : débranche les LED et remesure)."),
+             P(85, 95, "attention", "Un peu bas : driver fatigué ou trop chargé (puissance des LED supérieure à celle du driver ?)."),
+             P(95, 110, "ok", "Driver correct."), P(110, 9999, "attention", "Trop haut : driver défaillant, risque pour les LED.")]},
+])
+
+_m("vac")["contextes"].extend([
+ {"id": "sonnette", "nom": "Transformateur de sonnette / carillon (8 à 12 V AC)", "interp": "plages", "plages": [
+   P(7, 15, "ok", "Le transformateur de sonnette fonctionne (8 ou 12 V selon le modèle)."),
+   P(3, 7, "attention", "Tension faible : transformateur fatigué ou fil abîmé."),
+   P(-99, 3, "ko", "Pas de tension : transformateur mort (souvent au tableau, petit module modulaire) ou son disjoncteur coupé."),
+   P(15, 99, "attention", "Plus haut que prévu : vérifie que tu es bien sur le transformateur de sonnette.")]},
+ {"id": "arrosage24", "nom": "Programmateur d'arrosage, sortie de zone (24 V AC)", "interp": "plages", "plages": [
+   P(22, 32, "ok", "Le programmateur envoie bien du 24 V à cette zone : si la vanne ne s'ouvre pas, c'est la vanne (bobine) ou le fil."),
+   P(15, 22, "attention", "Tension faible : transformateur du programmateur fatigué, ou plusieurs zones ouvertes en même temps."),
+   P(-99, 15, "ko", "Pas de tension : la zone n'est pas commandée (programme, test manuel) ou la sortie du programmateur est morte.")],
+  "astuce": "Lance la zone en manuel sur le programmateur, puis mesure entre la borne COM (commun) et la borne de la zone."},
+ {"id": "commande_hc", "nom": "Bobine du contacteur heures creuses (A1–A2)", "interp": "plages", "plages": [
+   P(200, 253, "ok", "Le compteur envoie bien l'ordre « heures creuses » : le contacteur doit coller (bruit de claquement, voyant)."),
+   P(-99, 20, "attention", "Pas d'ordre en ce moment : normal pendant les heures pleines. Refais la mesure en heures creuses."),
+   P(20, 200, "attention", "Tension anormale : mauvais contact sur le fil de commande.")],
+  "astuce": "Disjoncteur du chauffe-eau sous tension, mesure sur les deux petites bornes A1 et A2 du contacteur. Intervention au tableau : capot en place autant que possible, une main dans la poche."},
+])
+
+_m("ohm")["contextes"].extend([
+ {"id": "terre_app", "nom": "Continuité de terre d'un appareil (carcasse ↔ broche de terre)", "interp": "plages", "ol": {"niveau": "ko", "texte": "OL : la carcasse n'est pas reliée à la terre. En cas de défaut, elle pourrait être sous tension : n'utilise plus l'appareil avant réparation (fil de terre débranché dans l'appareil ou dans la fiche)."}, "plages": [
+   P(-99, 1, "ok", "La carcasse est bien reliée à la terre."), P(1, 2, "attention", "Liaison de terre médiocre : vérifie le serrage du fil de terre dans la fiche et dans l'appareil."),
+   P(2, 9e12, "ko", "Liaison de terre défectueuse.")],
+  "astuce": "Appareil débranché : pointe sur la broche de terre de la fiche (la partie femelle ronde des fiches françaises, ou les clips latéraux), l'autre sur une vis ou une partie métallique nue de la carcasse. Tords le cordon pendant la mesure."},
+ {"id": "pt1000", "nom": "Sonde PT1000 (four, chaudière, pompe à chaleur)", "interp": "plages", "ol": OL_COUPE, "plages": [
+   P(-99, 900, "ko", "Trop bas : sonde en court-circuit ou ce n'est pas une PT1000."),
+   P(900, 1040, "attention", "Valeur d'une PT1000 vers −25 à +10 °C : normal seulement si la sonde est froide."),
+   P(1040, 1125, "ok", "Valeur normale à température ambiante (environ 1 080 Ω à 20 °C). Elle doit monter quand tu la chauffes."),
+   P(1125, 2000, "attention", "Valeur d'une sonde chaude (1 385 Ω à 100 °C, 1 758 Ω à 200 °C) : normal si le four ou l'eau est chaud, sinon sonde défaillante."),
+   P(2000, 9e12, "ko", "Trop haut : sonde abîmée ou mauvais contact.")]},
+ {"id": "pt500", "nom": "Sonde PT500 (certains fours)", "interp": "plages", "ol": OL_COUPE, "plages": [
+   P(-99, 450, "ko", "Trop bas : sonde en court-circuit ou ce n'est pas une PT500."),
+   P(450, 520, "attention", "Valeur d'une sonde froide : normal seulement sous 10 °C."),
+   P(520, 565, "ok", "Valeur normale à température ambiante (environ 540 Ω à 20 °C)."),
+   P(565, 1000, "attention", "Valeur d'une sonde chaude : normal si le four est chaud."), P(1000, 9e12, "ko", "Trop haut : sonde abîmée.")]},
+ {"id": "electrovanne230", "nom": "Électrovanne 230 V (arrivée d'eau lave-linge, lave-vaisselle)", "interp": "plages", "ol": {"niveau": "ko", "texte": "OL : bobine coupée, l'électrovanne est à remplacer (la machine ne prend plus l'eau)."}, "plages": [
+   P(-99, 500, "ko", "Trop bas : bobine en court-circuit."), P(500, 2000, "attention", "Un peu bas : à comparer avec l'autre bobine si la vanne en a deux."),
+   P(2000, 6000, "ok", "Bobine bonne (en général 3 à 5 kΩ)."), P(6000, 12000, "attention", "Un peu haut : contact douteux, nettoie les cosses."),
+   P(12000, 9e12, "ko", "Bobine défectueuse.")]},
+ {"id": "electrovanne24", "nom": "Électrovanne d'arrosage 24 V AC", "interp": "plages", "ol": {"niveau": "ko", "texte": "OL : bobine (solénoïde) coupée ou fil coupé entre le programmateur et la vanne."}, "plages": [
+   P(-99, 10, "ko", "Trop bas : bobine en court-circuit (ou deux fils qui se touchent dans le regard)."),
+   P(10, 15, "attention", "Un peu bas pour une électrovanne 24 V."), P(15, 70, "ok", "Bobine bonne (en général 20 à 60 Ω)."),
+   P(70, 150, "attention", "Un peu haut : connexion oxydée dans le regard (refais les raccords avec des connecteurs étanches à gel)."),
+   P(150, 9e12, "ko", "Bobine ou câble défectueux.")],
+  "astuce": "Mesure d'abord au programmateur (entre COM et la borne de zone, câbles débranchés) : tu testes d'un coup la bobine ET le câble. Si c'est mauvais, remesure directement sur la vanne dans le regard."},
+ {"id": "pompe_vidange", "nom": "Pompe de vidange (lave-linge, lave-vaisselle)", "interp": "plages", "ol": {"niveau": "ko", "texte": "OL : bobinage de la pompe coupé, elle est à remplacer."}, "plages": [
+   P(-99, 50, "ko", "Trop bas : bobinage en court-circuit."), P(50, 100, "attention", "Un peu bas pour une pompe de vidange."),
+   P(100, 300, "ok", "Bobinage bon (en général 150 à 250 Ω). Si elle ne tourne pas, vérifie que sa turbine n'est pas bloquée (filtre)."),
+   P(300, 9e12, "attention", "Valeur haute : contact douteux sur les cosses.")]},
+ {"id": "relais", "nom": "Bobine de relais ou de contacteur", "interp": "plages", "ol": {"niveau": "ko", "texte": "OL : bobine coupée, le relais ne collera plus."}, "plages": [
+   P(-99, 5, "ko", "Trop bas : bobine en court-circuit."),
+   P(5, 30000, "ok", "Valeur plausible (12 V : 50 à 400 Ω environ ; 230 V : quelques kΩ). Si le relais claque mais n'alimente rien, ce sont ses contacts qui sont usés (teste-les en continuité)."),
+   P(30000, 9e12, "attention", "Valeur très haute : bobine abîmée ou mauvais contact.")]},
+ {"id": "transfo", "nom": "Enroulement de transformateur", "interp": "plages", "ol": {"niveau": "ko", "texte": "OL : enroulement coupé. Beaucoup de petits transformateurs ont un fusible thermique caché sous l'isolant du primaire : c'est souvent lui."}, "plages": [
+   P(-99, 0.05, "attention", "Presque 0 : normal pour le secondaire d'un gros transformateur basse tension, suspect pour un primaire (court-circuit)."),
+   P(0.05, 5000, "ok", "Enroulement continu. Repère : le primaire (côté 230 V) a la plus grande résistance, le secondaire la plus petite."),
+   P(5000, 9e12, "attention", "Valeur très haute pour un transformateur : enroulement abîmé ou très petit transformateur.")],
+  "astuce": "Vérifie aussi l'isolement : entre primaire et secondaire, et entre chaque enroulement et la carcasse, tu dois lire OL."},
+ {"id": "injecteur", "nom": "Injecteur de voiture (essence ou diesel électrique)", "interp": "plages", "ol": {"niveau": "ko", "texte": "OL : bobine de l'injecteur coupée."}, "plages": [
+   P(-99, 1.5, "ko", "Trop bas : bobine en court-circuit (sauf injecteur piézo de diesel récent : ne se teste pas comme ça)."),
+   P(1.5, 5, "ok", "Injecteur basse impédance (2 à 5 Ω) : bon. Compare avec les autres injecteurs du moteur : écart de moins de 0,5 Ω."),
+   P(5, 11, "attention", "Valeur intermédiaire : compare avec les autres injecteurs."),
+   P(11, 18, "ok", "Injecteur haute impédance (12 à 17 Ω) : bon. Compare avec les autres : écart de moins de 1 Ω."),
+   P(18, 9e12, "attention", "Valeur haute : connecteur oxydé ou bobine fatiguée.")]},
+ {"id": "bobine_prim", "nom": "Bobine d'allumage : primaire", "interp": "plages", "ol": {"niveau": "ko", "texte": "OL : primaire coupé, la bobine est morte."}, "plages": [
+   P(-99, 0.2, "ko", "Trop bas : primaire en court-circuit (pense à soustraire la résistance des cordons)."),
+   P(0.2, 2, "ok", "Primaire bon (en général 0,3 à 1,5 Ω)."), P(2, 9e12, "attention", "Valeur haute pour un primaire : vérifie le brochage.")]},
+ {"id": "bobine_sec", "nom": "Bobine d'allumage : secondaire (haute tension)", "interp": "plages", "ol": {"niveau": "ko", "texte": "OL : secondaire coupé, la bobine est morte."}, "plages": [
+   P(-99, 3000, "attention", "Valeur basse : vérifie que tu mesures bien entre la sortie haute tension et la masse ou le + selon le modèle."),
+   P(3000, 20000, "ok", "Secondaire bon (en général 6 à 15 kΩ)."), P(20000, 9e12, "ko", "Secondaire abîmé.")]},
+ {"id": "sonde_auto", "nom": "Sonde de température moteur (voiture, moteur froid)", "interp": "plages", "ol": OL_COUPE, "plages": [
+   P(-99, 100, "ko", "Trop bas moteur froid : sonde en court-circuit (le ventilateur tourne en permanence, jauge au maximum)."),
+   P(100, 1000, "attention", "Valeur d'un moteur chaud (environ 200 à 400 Ω à 80–90 °C) : normal si le moteur a tourné."),
+   P(1000, 6000, "ok", "Valeur normale moteur froid (environ 2 à 3 kΩ à 20 °C). Elle doit baisser quand le moteur chauffe."),
+   P(6000, 9e12, "attention", "Valeur haute : moteur très froid, ou sonde/connecteur défaillant.")]},
+])
+
+_m("bip")["contextes"].extend([
+ {"id": "thermo_ambiance_on", "nom": "Contact de thermostat d'ambiance EN DEMANDE de chauffe", "interp": "choix", "choix": [
+   {"label": "Ça bipe", "niveau": "ok", "texte": "Le thermostat ferme bien son contact : il demande la chauffe. Si la chaudière ne démarre pas, la panne est côté chaudière ou dans le câble."},
+   {"label": "Pas de bip", "niveau": "ko", "texte": "Le thermostat ne ferme pas : piles du thermostat, réglage, ou thermostat défaillant. Pour un thermostat sans fil, vérifie le récepteur près de la chaudière."}]},
+ {"id": "thermo_ambiance_off", "nom": "Contact de thermostat d'ambiance HORS demande (consigne basse)", "interp": "choix", "choix": [
+   {"label": "Pas de bip", "niveau": "ok", "texte": "Le contact s'ouvre bien quand il n'y a pas besoin de chauffer."},
+   {"label": "Ça bipe", "niveau": "ko", "texte": "Contact collé : la chaudière chauffe en permanence. Thermostat à remplacer."}]},
+ {"id": "filament", "nom": "Filament (tube néon, ampoule halogène ou à incandescence)", "interp": "choix", "choix": [
+   {"label": "Ça bipe", "niveau": "ok", "texte": "Le filament est intact."},
+   {"label": "Pas de bip", "niveau": "ko", "texte": "Filament coupé : ampoule ou tube grillé."}]},
+ {"id": "starter", "nom": "Starter de tube néon (au repos)", "interp": "choix", "choix": [
+   {"label": "Pas de bip", "niveau": "ok", "texte": "Normal : un starter est ouvert au repos. S'il est noirci, change-le quand même (quelques euros)."},
+   {"label": "Ça bipe", "niveau": "ko", "texte": "Starter collé : le tube reste rougeoyant aux extrémités sans s'allumer. Change le starter."}]},
+ {"id": "fin_course", "nom": "Fin de course de volet roulant (moteur débranché)", "interp": "choix", "choix": [
+   {"label": "Ça bipe dans un sens et pas dans l'autre", "niveau": "ok", "texte": "Normal si le volet est en butée (tout en haut ou tout en bas) : la fin de course de ce sens est ouverte."},
+   {"label": "Pas de bip dans les deux sens, volet à mi-course", "niveau": "ko", "texte": "Le moteur est en sécurité thermique (attends 30 min qu'il refroidisse) ou il est grillé."},
+   {"label": "Ça bipe dans les deux sens", "niveau": "ok", "texte": "Les deux sens sont libres : si le volet ne bouge pas, cherche du côté de l'inverseur ou du condensateur."}]},
+ {"id": "ethernet", "nom": "Fil d'un câble réseau (Ethernet) ou d'antenne", "interp": "choix", "choix": [
+   {"label": "Ça bipe sur le bon fil, et seulement lui", "niveau": "ok", "texte": "Le fil est bon et bien placé."},
+   {"label": "Pas de bip", "niveau": "ko", "texte": "Fil coupé ou mal serti : recoupe la prise et resertis-la."},
+   {"label": "Ça bipe sur plusieurs fils à la fois", "niveau": "ko", "texte": "Court-circuit entre fils : prise mal sertie ou câble écrasé (et sur un câble d'antenne : âme qui touche la tresse)."}]},
+])
+
+MESURES.insert(3, {
+  "id": "pilote", "titre": "Fil pilote des radiateurs électriques", "icone": "🌡️⚡",
+  "molette": "V≂ : mesure en AC, puis refais en DC (SEL)", "cordons": "Noir sur COM, rouge sur VΩHz",
+  "unite": "", "saisie": "choix",
+  "etapes": [
+    "Le fil pilote est sous tension : ne le touche pas, tu ne fais que mesurer.",
+    "Repère le fil pilote : fil noir (parfois gris) du radiateur, ou borne marquée « FP » / « pilote » sur le programmateur ou la boîte de raccordement.",
+    "Pointe noire sur le NEUTRE (fil bleu), pointe rouge sur le fil pilote.",
+    "Molette sur V≂, SEL sur AC : note la valeur.",
+    "SEL sur DC : note la valeur et son signe (+ ou −). Garde bien le noir sur le neutre, sinon le signe s'inverse.",
+    "Compare avec ce que le programmateur est censé envoyer à ce moment-là."],
+  "astuces": [
+    "L'ordre est codé par la forme du signal : rien = confort, alternance complète = éco, demi-alternance négative = hors-gel, demi-alternance positive = arrêt (délestage).",
+    "En mode « confort −1 °C » et « confort −2 °C », le fil pilote envoie le 230 V seulement 3 ou 7 secondes toutes les 5 minutes : utilise MAX/MIN pour l'attraper.",
+    "Si le radiateur ignore les ordres alors qu'ils arrivent bien, vérifie qu'il est réglé sur « programme » / « auto » et non sur confort fixe."],
+  "contextes": [
+   {"id": "ordre", "nom": "Lire l'ordre reçu par le radiateur", "interp": "choix", "choix": [
+     {"label": "≈ 0 V en AC et en DC", "niveau": "ok", "texte": "Ordre CONFORT (aucun signal). Si le programmateur devait envoyer autre chose, le fil pilote est peut-être coupé ou débranché."},
+     {"label": "≈ 230 V en AC, ≈ 0 V en DC", "niveau": "ok", "texte": "Ordre ÉCO (alternance complète) : le radiateur baisse de 3 à 4 °C."},
+     {"label": "Environ −100 V en DC", "niveau": "ok", "texte": "Ordre HORS-GEL (demi-alternance négative) : le radiateur maintient environ 7 °C."},
+     {"label": "Environ +100 V en DC", "niveau": "ok", "texte": "Ordre ARRÊT / délestage (demi-alternance positive) : le radiateur ne chauffe pas."},
+     {"label": "Le 230 V apparaît quelques secondes toutes les 5 minutes", "niveau": "ok", "texte": "Ordre CONFORT −1 °C (3 secondes) ou CONFORT −2 °C (7 secondes)."},
+     {"label": "Une valeur bizarre qui ne correspond à rien", "niveau": "attention", "texte": "Signal douteux : diode du programmateur abîmée, fil pilote mal raccordé ou mélangé avec un autre circuit. Vérifie le raccordement (disjoncteur coupé)."}]}]})
+
+# --------------------------------------------------------------- nouveaux dépannages
+for d in DEPANNAGES:
+    if d["id"] == "voiture":
+        d["etapes"][-1] = E("Batterie qui se vide la nuit : voir le dépannage « Batterie de voiture qui se vide (fuite de courant) », avec la méthode des fusibles en mV.")
+
+DEPANNAGES.extend([
+ {"id": "fil_pilote", "cat": "Chauffage", "titre": "Radiateur électrique qui n'obéit pas au programmateur (fil pilote)", "etapes": [
+   E("Vérifie le réglage du radiateur : il doit être sur « programme » / « auto », pas sur confort fixe."),
+   E("Lis l'ordre qui arrive au radiateur par le fil pilote.", "pilote", "ordre"),
+   E("Rien n'arrive alors que le programmateur envoie un ordre : mesure à la sortie du programmateur. S'il sort bien, le fil est coupé entre les deux ; s'il ne sort rien, c'est le programmateur.", "pilote", "ordre"),
+   E("L'ordre arrive bien et le radiateur l'ignore : électronique du radiateur. Vérifie que le radiateur chauffe en mode confort fixe en mesurant son courant.", "amp", "appareil")]},
+ {"id": "chaudiere_thermostat", "cat": "Chauffage", "titre": "La chaudière ne se déclenche pas (thermostat d'ambiance)", "etapes": [
+   E("Change les piles du thermostat et monte la consigne bien au-dessus de la température de la pièce."),
+   E("Thermostat filaire : coupe l'alimentation de la chaudière, débranche les deux fils du thermostat à la chaudière et teste le contact en demande de chauffe.", "bip", "thermo_ambiance_on"),
+   E("Puis consigne au minimum : le contact doit s'ouvrir.", "bip", "thermo_ambiance_off"),
+   E("Le thermostat est bon : relie provisoirement les deux bornes thermostat de la chaudière avec un petit fil (pont). Si la chaudière démarre, c'est le câble ; sinon, c'est la chaudière (appelle un chauffagiste)."),
+   E("Thermostat sans fil : vérifie que le récepteur près de la chaudière est alimenté et que son voyant suit les demandes.", "vac", "pn")]},
+ {"id": "thermocouple", "cat": "Chauffage", "titre": "La veilleuse de la chaudière gaz s'éteint quand on lâche le bouton", "etapes": [
+   E("Sécurité : si tu sens le gaz, n'allume rien, aère, ferme le robinet gaz et appelle un professionnel. Cette procédure ne concerne que les vieilles chaudières et chauffe-eau à veilleuse."),
+   E("Regarde la flamme de la veilleuse : elle doit être bleue et bien envelopper le bout du thermocouple. Une flamme jaune ou faible = veilleuse encrassée (chauffagiste)."),
+   E("Mesure la tension du thermocouple flamme allumée.", "vdc", "thermocouple"),
+   E("Thermocouple faible ou mort : il se remplace (modèle universel de la bonne longueur, quelques euros). Serre-le à la main puis un quart de tour, sans forcer."),
+   E("Thermocouple bon mais la veilleuse s'éteint toujours : c'est l'aimant de la vanne gaz, à faire remplacer par un professionnel.")]},
+ {"id": "volet", "cat": "Maison", "titre": "Volet roulant électrique bloqué", "etapes": [
+   E("Écoute : un claquement ou un bourdonnement = le moteur reçoit du courant ; rien du tout = alimentation ou commande. Si le volet a beaucoup fonctionné, attends 30 min (sécurité thermique du moteur)."),
+   E("Coupe le disjoncteur, démonte l'interrupteur. Remets le courant et mesure entre le neutre (bleu) et chaque sortie (montée, descente) en appuyant sur l'inverseur.", "vac", "pn"),
+   E("Le courant arrive mais rien ne bouge : coupe, débranche le moteur et teste chaque sens. Le moteur a 4 fils : bleu = commun, noir et marron = montée et descente, vert-jaune = terre.", "bip", "fin_course"),
+   E("Mesure les bobinages : bleu–noir et bleu–marron doivent être proches ; noir–marron = leur somme.", "ohm", "moteur"),
+   E("Le moteur ronronne sans tourner : son condensateur (souvent dans la tête du moteur) est en cause.", "capa", "moteur_c"),
+   E("Volet sur télécommande radio : vérifie les piles de la télécommande et refais l'appairage avant de démonter.", "vdc", "cr2032")]},
+ {"id": "sonnette", "cat": "Maison", "titre": "Sonnette ou carillon muet", "etapes": [
+   E("Sonnette sans fil : piles du bouton et du carillon.", "vdc", "aa"),
+   E("Sonnette filaire : mesure la sortie du transformateur de sonnette (petit module au tableau).", "vac", "sonnette"),
+   E("Tension présente : démonte le bouton (disjoncteur coupé si tu doutes), teste-le en continuité appuyé et relâché.", "bip", "inter_on"),
+   E("Relie les deux fils du bouton : si le carillon sonne, c'est le bouton ; sinon, mesure la tension arrivant au carillon et teste le câble.", "bip", "cable_bip")]},
+ {"id": "heures_creuses", "cat": "Maison", "titre": "Chauffe-eau et heures creuses : il ne chauffe jamais (ou en permanence)", "etapes": [
+   E("Repère au tableau le contacteur heures creuses (module avec un sélecteur 0 / AUTO / 1)."),
+   E("Sélecteur sur 1 (marche forcée) : mesure le courant du chauffe-eau. S'il chauffe, le chauffe-eau est bon, le problème est dans la commande heures creuses.", "amp", "appareil"),
+   E("En heures creuses, vérifie que le compteur envoie bien l'ordre au contacteur.", "vac", "commande_hc"),
+   E("L'ordre arrive mais le contacteur ne colle pas : bobine du contacteur.", "ohm", "relais"),
+   E("Il chauffe en permanence : sélecteur resté sur 1, ou contacteur collé. Remets sur AUTO."),
+   E("Avec un compteur Linky, l'heure des heures creuses peut avoir changé : vérifie sur ton espace client.")]},
+ {"id": "terre_appareil", "cat": "Installation électrique", "titre": "Vérifier qu'un appareil métallique est bien relié à la terre", "etapes": [
+   E("Concerne les appareils à fiche avec terre et carcasse métallique (lave-linge, four, radiateur, frigo, outils)."),
+   E("Débranche l'appareil et mesure la continuité de terre.", "ohm", "terre_app"),
+   E("Vérifie aussi l'isolement entre les broches et la carcasse.", "ohm", "isolement"),
+   E("Côté prise, vérifie que la terre arrive.", "vac", "pt")]},
+ {"id": "va_et_vient", "cat": "Installation électrique", "titre": "Va-et-vient : la lampe ne marche que dans certaines positions", "etapes": [
+   E("Note les combinaisons : quelles positions des deux interrupteurs allument, lesquelles non. Si une seule navette est coupée, la lampe ne s'allume que dans les combinaisons qui passent par l'autre."),
+   E("Coupe le disjoncteur de l'éclairage et vérifie l'absence de tension.", "ncv", "absence"),
+   E("Démonte les deux interrupteurs. Chacun a 3 bornes : le commun (souvent marqué L ou d'une couleur différente) et les 2 navettes."),
+   E("À un interrupteur, relie les deux fils de navette ensemble ; à l'autre, cherche le couple de fils qui bipe. Puis teste chaque navette seule (en la reliant à un fil de terre au premier interrupteur).", "bip", "cable_bip"),
+   E("Navettes bonnes : teste chaque interrupteur, le commun doit biper avec une navette dans une position, avec l'autre dans l'autre position.", "bip", "inter_on"),
+   E("Remonte en respectant : phase sur le commun du premier, lampe sur le commun du second, navettes entre les deux.")]},
+ {"id": "lave_linge", "cat": "Électroménager", "titre": "Lave-linge ou lave-vaisselle : ne vidange pas, ne prend pas l'eau, porte bloquée", "etapes": [
+   E("Ne vidange pas : nettoie d'abord le filtre (trappe en bas à l'avant, prévois une serpillière)."),
+   E("Toujours rien : machine débranchée, mesure la pompe de vidange.", "ohm", "pompe_vidange"),
+   E("Ne prend pas l'eau : robinet ouvert, tuyau non plié, filtre de l'électrovanne propre (petite grille au raccord du tuyau). Puis mesure l'électrovanne.", "ohm", "electrovanne230"),
+   E("Ne chauffe pas (linge froid, cycle très long) : mesure la résistance de chauffe (à l'arrière ou à l'avant sous la cuve).", "ohm", "chauffe"),
+   E("Le différentiel saute au chauffage : isolement de la résistance.", "ohm", "isolement"),
+   E("Porte bloquée : attends 2 à 3 minutes après la fin du cycle (sécurité). Si elle reste bloquée, vérifie qu'il ne reste pas d'eau (vidange) avant d'accuser la sécurité de porte.")]},
+ {"id": "four", "cat": "Électroménager", "titre": "Four qui chauffe mal ou affiche une erreur", "etapes": [
+   E("Mesure la vraie température dans le four (sonde K posée au centre sur la grille, porte fermée sur le fil) et compare avec la consigne.", "temp", "radiateur"),
+   E("Four débranché et froid : mesure chaque résistance (voûte en haut, sole sous le fond, circulaire derrière le ventilateur).", "ohm", "chauffe"),
+   E("Mesure la sonde de température (souvent en haut au fond).", "ohm", "pt1000"),
+   E("Certains fours ont une sonde PT500.", "ohm", "pt500"),
+   E("Le four ne chauffe plus du tout : sécurité thermique (petit disque à 2 cosses à l'arrière).", "bip", "thermostat"),
+   E("Le différentiel saute : isolement des résistances.", "ohm", "isolement")]},
+ {"id": "led_ampoule", "cat": "Noël et éclairage", "titre": "Spots ou rubans LED qui clignotent ou ne s'allument plus", "etapes": [
+   E("Spots 230 V (GU10, E27) : échange avec un spot qui marche pour savoir si c'est l'ampoule ou le support."),
+   E("Spots ou ruban 12 / 24 V : mesure la sortie du driver ou du transformateur.", "vdc", "driver_led"),
+   E("Vérifie l'arrivée 230 V au driver.", "vac", "pn"),
+   E("LED qui reste faiblement allumée ou clignote éteinte : tension fantôme ou interrupteur sur le neutre.", "loz", "fantome"),
+   E("Ruban LED dont une partie est éteinte : la panne est à la coupure entre la dernière partie allumée et la première éteinte (soudure, connecteur clipsé)."),
+   E("Vérifie que la puissance totale des LED ne dépasse pas 80 % de celle du driver.")]},
+ {"id": "neon", "cat": "Noël et éclairage", "titre": "Tube néon (fluorescent) qui ne s'allume pas ou clignote", "etapes": [
+   E("Tube noirci aux extrémités ou qui clignote : commence par changer le starter (quelques euros)."),
+   E("Hors tension, teste les filaments du tube : chaque extrémité a 2 broches, elles doivent biper entre elles.", "bip", "filament"),
+   E("Teste le starter.", "bip", "starter"),
+   E("Vérifie l'arrivée du 230 V au luminaire.", "vac", "pn"),
+   E("Tube et starter bons : c'est le ballast. Pense à remplacer par un tube LED (avec le starter LED fourni) : plus économique et plus fiable.")]},
+ {"id": "vmc", "cat": "Maison", "titre": "VMC qui ne tourne plus ou fait du bruit", "etapes": [
+   E("Vérifie le disjoncteur de la VMC et la tension qui arrive au caisson.", "vac", "pn"),
+   E("Mesure le courant du moteur : une VMC consomme peu (0,1 à 0,5 A).", "amp", "appareil"),
+   E("Moteur qui ronronne ou démarre mal : condensateur.", "capa", "moteur_c"),
+   E("Moteur muet : bobinages, VMC débranchée.", "ohm", "moteur"),
+   E("Bruit : nettoie les pales (poussière grasse) et vérifie que la turbine tourne librement à la main.")]},
+ {"id": "arrosage", "cat": "Piscine et spa", "titre": "Arrosage automatique : une zone ne s'ouvre pas", "etapes": [
+   E("Lance la zone en manuel au programmateur et mesure sa sortie 24 V.", "vac", "arrosage24"),
+   E("La tension sort : programmateur hors tension, mesure la bobine et le câble depuis le programmateur.", "ohm", "electrovanne24"),
+   E("Mauvais depuis le programmateur : mesure directement sur la vanne dans le regard. Bonne sur la vanne = câble ou raccord abîmé.", "ohm", "electrovanne24"),
+   E("Bobine bonne mais la vanne ne s'ouvre pas : membrane ou petit trou de la vanne bouché (démontage et nettoyage), ou ouverture manuelle (vis de purge) mal refermée."),
+   E("Toutes les zones mortes : transformateur du programmateur.", "vac", "arrosage24")]},
+ {"id": "velo", "cat": "Piles et batteries", "titre": "Vélo ou trottinette électrique : batterie suspecte", "etapes": [
+   E("Mesure la batterie juste après la charge complète (36 V).", "vdc", "velo36"),
+   E("Ou si elle est en 48 V.", "vdc", "velo48"),
+   E("Mesure la sortie du chargeur : à vide, il doit donner un peu plus que la tension pleine (environ 42 V pour du 36 V, 54,6 V pour du 48 V)."),
+   E("Batterie pleine au repos mais qui coupe en montée : un élément est faible, la tension s'écroule en charge. Mesure en roulant (MAX/MIN, mode MIN) avec un ami qui tient la pince, ou fais tester la batterie."),
+   E("Nettoie les contacts entre la batterie et le cadre (souvent oxydés).")]},
+ {"id": "camping", "cat": "Piles et batteries", "titre": "Batterie 12 V de camping / installation solaire", "etapes": [
+   E("Batterie plomb ou AGM au repos.", "vdc", "auto_repos"),
+   E("Batterie lithium LiFePO4.", "vdc", "lifepo4"),
+   E("Panneau solaire, tension à vide en plein soleil.", "vdc", "solaire"),
+   E("Panneau rebranché, mesure aux bornes de la batterie en plein soleil : elle doit monter (13,5 à 14,6 V en charge). Sinon, régulateur en cause (vérifie son réglage : plomb, AGM ou lithium)."),
+   E("Ta pince ne mesure pas le courant continu : pour le courant de charge, regarde l'écran du régulateur ou utilise un petit wattmètre DC.")]},
+ {"id": "fuite_voiture", "cat": "Voiture", "titre": "Batterie de voiture qui se vide (fuite de courant)", "etapes": [
+   E("Recharge la batterie, puis mesure-la au repos le soir et le lendemain matin. Une baisse de plus de 0,1 à 0,2 V en une nuit révèle une fuite.", "vdc", "auto_repos"),
+   E("Ta pince ne mesure pas le courant continu : on utilise la méthode des fusibles. Ferme la voiture et laisse-la s'endormir 20 à 30 minutes (vitre ouverte pour accéder à la boîte à fusibles si besoin, mais capot/portes fermés au verrouillage)."),
+   E("Mesure en mV la chute de tension sur chaque fusible, sans les retirer.", "vdc", "fusible_mv"),
+   E("Le fusible qui montre une valeur nettement plus forte que les autres désigne le circuit qui consomme : plafonnier, coffre, autoradio, alarme, attelage, accessoire ajouté."),
+   E("Pour connaître la consommation exacte en milliampères, il faut un ampèremètre DC ou une pince AC/DC : la tienne ne mesure que l'alternatif. Une voiture endormie consomme normalement moins de 50 mA.")]},
+ {"id": "moteur_voiture", "cat": "Voiture", "titre": "Moteur de voiture : injecteur, bobine, sonde", "etapes": [
+   E("Moteur arrêté, contact coupé. Débranche le connecteur de l'injecteur et mesure sa bobine ; fais-le pour tous et compare.", "ohm", "injecteur"),
+   E("Bobine d'allumage (moteur essence) : primaire.", "ohm", "bobine_prim"),
+   E("Bobine d'allumage : secondaire.", "ohm", "bobine_sec"),
+   E("Sonde de température moteur (ventilateur qui ne s'arrête plus, jauge folle, démarrage difficile à froid).", "ohm", "sonde_auto"),
+   E("Relais (pompe à essence, ventilateur…) : bobine.", "ohm", "relais"),
+   E("Jamais de mesure sur les câbles orange d'une hybride ou d'une électrique.")]},
+ {"id": "relais_contacteur", "cat": "Électronique", "titre": "Relais ou contacteur qui ne colle pas (ou n'alimente rien)", "etapes": [
+   E("Mesure la tension qui arrive sur la bobine quand elle devrait être commandée (AC ou DC selon le modèle, écrite sur le relais).", "vdc", "adapt"),
+   E("Hors tension, mesure la bobine.", "ohm", "relais"),
+   E("Il claque mais n'alimente rien : teste les contacts, relais collé (alimente la bobine avec sa tension) et relais au repos.", "bip", "inter_on"),
+   E("Au repos, les contacts « travail » (NO) ne doivent pas biper.", "bip", "inter_off")]},
+ {"id": "transfo", "cat": "Électronique", "titre": "Transformateur (halogènes, jouet, ancien appareil) qui ne sort plus rien", "etapes": [
+   E("Branché, mesure la sortie (AC pour un transformateur classique).", "vac", "trafo12"),
+   E("Rien : débranche et mesure le primaire (côté 230 V) et le secondaire.", "ohm", "transfo"),
+   E("Primaire OL : souvent le fusible thermique caché sous le ruban isolant du primaire. Il se remplace, mais ça montre une surcharge : vérifie la puissance branchée."),
+   E("Contrôle l'isolement primaire ↔ secondaire (doit être OL).", "ohm", "isolement")]},
+ {"id": "reseau", "cat": "Électronique", "titre": "Câble réseau (Ethernet) ou d'antenne TV défectueux", "etapes": [
+   E("Ethernet : à un bout, relie les fils 1 et 2 (avec une épingle ou un bout de fil dans la prise), et cherche à l'autre bout le couple qui bipe. Fais de même pour 3-6, 4-5 et 7-8.", "bip", "ethernet"),
+   E("Vérifie l'ordre des couleurs dans les deux prises (norme T568B la plus courante : blanc-orange, orange, blanc-vert, bleu, blanc-bleu, vert, blanc-marron, marron)."),
+   E("Câble d'antenne : l'âme centrale doit biper d'un bout à l'autre, la tresse aussi, et l'âme ne doit PAS biper avec la tresse.", "bip", "ethernet"),
+   E("Recoupe et refais la prise au moindre doute : c'est la cause numéro 1.")]},
+])
+
+CHANGELOG.append({"version": "1.1", "date": DATE, "texte": "Grosse extension : nouvelle mesure « fil pilote » des radiateurs électriques ; 29 nouvelles situations (batteries de vélo 36/48 V, lithium 12 V, panneau solaire, thermocouple de chaudière, recherche de fuite de batterie par les fusibles en mV, driver LED, transformateur de sonnette, arrosage 24 V, contacteur heures creuses, continuité de terre d'un appareil, sondes PT1000/PT500, électrovannes, pompe de vidange, relais, transformateurs, injecteurs, bobine d'allumage, sonde moteur, thermostat d'ambiance, filaments et starters, fins de course de volet, câbles réseau et antenne) ; 21 nouveaux dépannages (fil pilote, chaudière, veilleuse gaz, volet roulant, sonnette, heures creuses, terre d'un appareil, va-et-vient, lave-linge, four, LED, néon, VMC, arrosage, vélo électrique, camping/solaire, fuite de batterie de voiture, moteur de voiture, relais, transformateur, réseau) ; nouvelle rubrique « Ce que ta pince ne sait pas faire » ; nouvelles astuces."})

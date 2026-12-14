@@ -91,7 +91,7 @@ for t in C.SECURITE: story.append(bullet(t))
 A = C.APPAREIL
 story.append(para("3. Ta pince : " + A["nom"], h1))
 story.append(para(A["resume"]))
-for titre_s, cle, k in (("La molette", "molette", "pos"), ("Les boutons", "boutons", "nom"), ("Les bornes", "bornes", "nom"), ("L'écran", "ecran", "nom")):
+for titre_s, cle, k in (("La molette", "molette", "pos"), ("Les boutons", "boutons", "nom"), ("Les bornes", "bornes", "nom"), ("L'écran", "ecran", "nom"), ("Ce que ta pince ne sait pas faire", "limites", "nom")):
     story.append(para(titre_s, h2))
     for x in A[cle]:
         story.append(KeepTogether([para(x[k], h3), para(x["texte"])]))
@@ -159,7 +159,7 @@ for t in ["Loi d'Ohm : remplis deux valeurs parmi tension (V), courant (A), rés
     story.append(bullet(t))
 
 story.append(para("8. Historique des versions", h1))
-for v in C.CHANGELOG:
+for v in reversed(C.CHANGELOG):
     story.append(KeepTogether([para("Version " + v["version"] + " — " + v["date"], h3), para(v["texte"])]))
 
 def pied(canvas, doc):
