@@ -1,0 +1,4 @@
+Multimètre Pro by C. Guilhem — historique des versions
+
+v1.0 — 14/12/2026
+Première version : présentation complète de la pince FS9030B (molette, boutons, bornes, écran), 11 mesures guidées pas à pas avec interprétation automatique (52 situations), 22 procédures de dépannage reliées aux mesures, carnet de mesures (export CSV, sauvegarde JSON), outils de calcul (loi d'Ohm, coût de consommation, résistance attendue, code couleurs), règles de sécurité, astuces, prénom personnalisé, mode jour/nuit, fonctionnement hors ligne, notice PDF intégrée.

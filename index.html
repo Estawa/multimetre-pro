@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Multimètre Pro by C. Guilhem</title>
+<meta name="theme-color" content="#b71c1c">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="entete">
+  <div class="titre">
+    <img src="icon.svg" alt="" class="logo">
+    <div>
+      <div class="nom">Multimètre Pro</div>
+      <div class="sous">by C. Guilhem · <button id="btnVersion" class="lien">v<span id="numVersion"></span></button></div>
+    </div>
+  </div>
+  <div class="actions">
+    <button id="btnTheme" class="icone" aria-label="Mode jour ou nuit">🌙</button>
+    <button id="btnReglages" class="icone" aria-label="Réglages">⚙️</button>
+  </div>
+</header>
+<main id="vue"><p class="chargement">Chargement…</p></main>
+<nav id="onglets">
+  <button data-onglet="mesurer"><span>📏</span>Mesurer</button>
+  <button data-onglet="depanner"><span>🛠️</span>Dépanner</button>
+  <button data-onglet="pince"><span>🔴</span>Ma pince</button>
+  <button data-onglet="carnet"><span>📒</span>Carnet</button>
+  <button data-onglet="outils"><span>🧮</span>Outils</button>
+  <button data-onglet="astuces"><span>💡</span>Astuces</button>
+</nav>
+<div id="modale" class="cache"><div class="boite"><div id="modaleContenu"></div><button id="modaleFermer" class="bouton">Fermer</button></div></div>
+<div id="toast" class="cache"></div>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "name": "Multimètre Pro by C. Guilhem",
+  "short_name": "Multimètre Pro",
+  "description": "Le guide complet de ta pince multimètre : mesures guidées, dépannages, carnet.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#b71c1c",
+  "theme_color": "#b71c1c",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"},
+    {"src": "icon.svg", "sizes": "any", "type": "image/svg+xml"}
+  ]
+}
